@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#151515">
+<title>The Hive · Area personale</title>
+<style>
+:root{--bg:#151515;--y:#ffd83d;--t:#f3f2ee;--m:#a5a39b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font:16px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;padding:20px 16px 40px;max-width:480px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px;color:var(--y)}
+.sub{color:var(--m);font-size:14px;margin:0 0 20px}
+.card{background:#1f1f1f;border:1px solid #333;border-radius:16px;padding:16px;margin-bottom:16px}
+h2{font-size:16px;margin:0 0 10px}
+input{width:100%;font:inherit;font-size:20px;letter-spacing:.1em;text-transform:uppercase;padding:12px;border-radius:12px;border:1px solid #444;background:#111;color:var(--t);margin-bottom:10px}
+button{width:100%;font:inherit;font-weight:700;padding:14px;border:0;border-radius:14px;background:var(--y);color:#151515;cursor:pointer;margin-top:4px}
+button.sec{background:#2d2d2d;color:var(--t)}
+button:disabled{opacity:.5}
+.big{font-size:44px;font-weight:800;letter-spacing:.18em;text-align:center;background:#111;border:2px dashed var(--y);color:var(--y);border-radius:14px;padding:16px 8px;margin:10px 0}
+.res{margin-top:12px;padding:12px;border-radius:12px;background:#111;font-size:15px}
+.ok{color:#7be08f}.no{color:#ff8a7a}
+.lnk{background:none;color:var(--m);font-weight:500;text-decoration:underline;width:auto;padding:6px;margin:8px auto 0;display:block}
+.hide{display:none}
+</style>
+</head>
+<body>
+<h1>The Hive · Area personale</h1>
+<p class="sub">Ritiro premi</p>
+
+<div class="card" id="login">
+  <h2>Inserisci il PIN</h2>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" style="letter-spacing:.3em">
+  <button id="enter">Entra</button>
+  <div class="res no hide" id="lerr"></div>
+</div>
+
+<div id="app" class="hide">
+  <div class="card">
+    <h2>Controlla e ritira un premio</h2>
+    <input id="pc" placeholder="HIVE-XXXX" maxlength="9" autocomplete="off" autocapitalize="characters">
+    <button id="chk" class="sec">Controlla premio</button>
+    <div class="res hide" id="pr"></div>
+    <button id="red" class="hide">Segna come ritirato</button>
+  </div>
+  <button class="lnk" id="out">Esci</button>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+let PIN='';try{PIN=sessionStorage.getItem('hv_pin')||''}catch(e){}
+const fmt=t=>new Date(t).toLocaleString('it-IT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+async function api(body){const r=await fetch('/api/staff',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN},body))});let j={};try{j=await r.json()}catch(e){}j._s=r.status;return j}
+function showApp(){$('login').classList.add('hide');$('app').classList.remove('hide')}
+async function login(){PIN=$('pin').value.trim();if(!PIN)return;$('enter').disabled=true;let j;try{j=await api({action:'x',code:'HIVE-0000'})}catch(e){j={_s:0}}$('enter').disabled=false;
+ if(j._s===401||j._s===429||j._s===500||j._s===0){const e=$('lerr');e.classList.remove('hide');e.textContent=j._s===0?'Connessione assente':(j.error||'Errore');return}
+ try{sessionStorage.setItem('hv_pin',PIN)}catch(e){}showApp()}
+$('enter').onclick=login;$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+$('out').onclick=()=>{try{sessionStorage.removeItem('hv_pin')}catch(e){}location.reload()};
+let cur=null;
+function paint(j){const b=$('pr'),r=$('red');b.classList.remove('hide');r.classList.add('hide');
+ if(!j.n){b.innerHTML='<span class="no">'+(j.error||'Errore')+'</span>';return}
+ let st=j.used?'<span class="no">GIÀ RITIRATO il '+fmt(j.used)+'</span>':j.expired?'<span class="no">SCADUTO il '+fmt(j.exp)+'</span>':'<span class="ok">VALIDO fino al '+fmt(j.exp)+'</span>';
+ b.innerHTML='<b style="font-size:20px">'+j.n+'</b><br>'+j.code+'<br>Vinto il '+fmt(j.at)+'<br>'+st;
+ if(!j.used&&!j.expired){cur=j.code;r.classList.remove('hide')}}
+$('chk').onclick=async()=>{const c=$('pc').value.trim();if(!c)return;paint(await api({action:'check',code:c}).catch(()=>({error:'Connessione assente'})))};
+$('red').onclick=async()=>{if(!cur)return;$('red').disabled=true;const j=await api({action:'redeem',code:cur}).catch(()=>({error:'Connessione assente'}));$('red').disabled=false;paint(j);if(j.used&&!j.error)$('pr').insertAdjacentHTML('afterbegin','<div class="ok" style="margin-bottom:6px">Ritiro registrato.</div>')};
+if(PIN)api({action:'x',code:'HIVE-0000'}).then(j=>{if(j._s!==401&&j._s!==429&&j._s!==500)showApp()}).catch(()=>{});
+})();
+</script>
+</body>
+</html>

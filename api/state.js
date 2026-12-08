@@ -10,10 +10,11 @@ async function prizeView(code) {
 }
 
 module.exports = L.wrap('GET', async (req, res) => {
-  const out = { s: 'none', mode: L.CFG.mode, tables: L.CFG.tables, prizes: L.CFG.prizes.map(p => ({ n: p.n, w: p.w })) };
+  const out = { s: 'none', mode: L.CFG.mode, tables: L.CFG.tables, prizes: L.CFG.prizes.map(p => ({ n: p.n, w: p.w, none: !!p.none })), need: L.CFG.itemsNeed, total: L.CFG.itemsTotal };
   const { g } = await L.getGame(req);
   if (g) {
     if (g.s === 'won' && g.code) { out.s = 'won'; out.prize = await prizeView(g.code); }
+    else if (g.s === 'won' && g.none) { out.s = 'won'; out.prize = null; out.none = true; }
     else out.s = g.s === 'started' ? 'started' : 'lost';
   } else {
     const did = String((req.url.split('did=')[1] || '').split('&')[0]);

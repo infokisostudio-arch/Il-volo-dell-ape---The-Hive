@@ -6,12 +6,17 @@ const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TO
 
 /* ---- Impostazioni (le percentuali sono d'esempio: si cambiano qui) ---- */
 const CFG = {
+  // probabilità in % (somma 100). "none" = pacco vuoto, nessun premio
   prizes: [
-    { n: 'Caffè o amaro', w: 55 },
-    { n: 'Spritz', w: 30 },
-    { n: 'Pranzo a buffet', w: 10 },
-    { n: 'Cena Pinsa no stop', w: 5 },
+    { n: 'Non vincente', w: 70, none: true },
+    { n: 'Caffè o amaro', w: 20 },
+    { n: 'Spritz', w: 5 },
+    { n: 'Pranzo a buffet', w: 2.5 },
+    { n: 'Cena Pinsa no stop', w: 2.5 },
   ],
+  // per aprire il pacco serve raccogliere almeno il 90% di pinse e cocktail (29 sul percorso)
+  itemsTotal: 29,
+  itemsNeed: Math.ceil(29 * (Number(process.env.ITEMS_PCT) || 0.9) - 1e-9),
   mode: process.env.GAME_MODE === 'open' ? 'open' : 'table', // 'table' = un QR per tavolo (consigliato); 'open' = nessun controllo sul tavolo
   tables: Number(process.env.TABLES) || 30,                 // numero di tavoli del locale
   tableHours: Number(process.env.TABLE_HOURS) || 3,         // ore prima che lo stesso tavolo possa rigiocare

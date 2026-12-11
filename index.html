@@ -107,7 +107,7 @@ p{margin:0 0 14px;color:#d9d7d0;font-size:15px;line-height:1.4}
 <h1 style="margin-top:6px">Aiuta l’ape a tornare all’alveare</h1>
 <p>Tocca per volare tra i favi e raccogli pinse e cocktail: <b style="color:#fff">ne serve almeno il 90%</b> per aprire il pacco e scoprire se hai vinto. Se sbatti riparti dall’inizio.</p>
 <div class="ico"><canvas id="i1" width="108" height="108"></canvas><canvas id="i2" width="108" height="108"></canvas></div>
-<div class="row"><span>3 vite</span><span>1 sola partita</span><span>90% pinse e cocktail</span></div>
+<div class="row"><span>3 vite</span><span>1 partita ogni 8 ore</span><span>90% pinse e cocktail</span></div>
 <div class="tbl" id="tbl" style="display:none"></div>
 <div class="err" id="err"></div>
 <button class="btn" id="go">Gioca</button>
@@ -116,7 +116,7 @@ p{margin:0 0 14px;color:#d9d7d0;font-size:15px;line-height:1.4}
 
 <div class="scr" id="s-over">
 <h2 id="ov-t">Vite finite</h2>
-<p id="ov-p">Peccato, l’ape non ce l’ha fatta. La partita è una sola e non si può rigiocare. Grazie per aver giocato!</p>
+<p id="ov-p">Peccato, l’ape non ce l’ha fatta. Si può rigiocare tra 8 ore. Grazie per aver giocato!</p>
 <p class="note">Ti è piaciuto stare da noi?</p>
 <a class="btn rev" href="#" target="_blank" rel="noopener" style="min-height:48px;font-size:16px">Lascia una recensione</a>
 </div>
@@ -252,8 +252,8 @@ function updHud(){const h=$('hearts').children;for(let i=0;i<h.length;i++)h[i].c
 function flap(){if(G.mode==='ready'){G.mode='play';$('hint').classList.remove('on')}if(G.mode!=='play')return;G.vy=-D.flap;snd(520,.08,'triangle',.03,780);if(G.parts.length<80)for(let i=0;i<2;i++)G.parts.push({x:BX-10,y:G.y+4,vx:-70-Math.random()*40,vy:(Math.random()-.5)*60,l:.35,m:1,r:2.2,c:'#ffd83d'})}
 function restart(){clearTimeout(crashT);G.cam=0;G.y=H/2;G.vy=0;G.inv=0;G.miele=0;G.items=0;G.missed=0;G.mi=0;G.parts.length=0;G.coins.forEach(c=>c.got=false);G.mode='ready';$('hint').textContent='Tocca per riprovare';$('hint').classList.add('on');updHud()}
 function hurt(){if(G.mode!=='play')return;G.lives--;G.shake=.3;snd(160,.25,'sawtooth',.06,60);burst(BX,G.y,16,'#fff');updHud();if(G.lives<=0){over();return}G.mode='crash';crashT=setTimeout(restart,800)}
-function over(){G.mode='over';API.lose().catch(()=>{});setTimeout(()=>{$('ov-t').textContent='Vite finite';$('ov-p').textContent='Peccato, l’ape non ce l’ha fatta. La partita è una sola e non si può rigiocare. Grazie per aver giocato!';show('s-over')},700)}
-function win(){G.mode='won';const ok=G.items>=NEED;if(ok)winP=API.win(G.items).catch(()=>null);else API.lose().catch(()=>{});snd(660,.4,'triangle',.06,1320);for(let i=0;i<4;i++)burst(BX+60,G.y,20,i%2?'#ffd83d':'#fff');setTimeout(()=>{if(ok){$('w-m').textContent=G.items+' su '+TOTAL;show('s-win')}else overMsg('Quasi!','Sei arrivato in fondo, ma per aprire il pacco servivano almeno '+NEED+' pinse e cocktail su '+TOTAL+': ne hai raccolti '+G.items+'. La partita è una sola e non si può rigiocare.')},1100)}
+function over(){G.mode='over';API.lose().catch(()=>{});setTimeout(()=>{$('ov-t').textContent='Vite finite';$('ov-p').textContent='Peccato, l’ape non ce l’ha fatta. Si può rigiocare tra 8 ore. Grazie per aver giocato!';show('s-over')},700)}
+function win(){G.mode='won';const ok=G.items>=NEED;if(ok)winP=API.win(G.items).catch(()=>null);else API.lose().catch(()=>{});snd(660,.4,'triangle',.06,1320);for(let i=0;i<4;i++)burst(BX+60,G.y,20,i%2?'#ffd83d':'#fff');setTimeout(()=>{if(ok){$('w-m').textContent=G.items+' su '+TOTAL;show('s-win')}else overMsg('Quasi!','Sei arrivato in fondo, ma per aprire il pacco servivano almeno '+NEED+' pinse e cocktail su '+TOTAL+': ne hai raccolti '+G.items+'. Si può rigiocare tra 8 ore.')},1100)}
 function update(dt){
  G.t+=dt;
  if(G.mode==='play'){
@@ -337,11 +337,11 @@ async function openBox(){
  setTimeout(()=>{gift.classList.add('show');$('g-t').textContent=won?'Hai vinto!':'Peccato!';$('g-s').textContent=won?'Ecco il tuo premio':'Il pacco era vuoto';if(won)snd(784,.4,'triangle',.06,1568)},1300);
  setTimeout(()=>{$('g-go').style.display=''},2500)}
 gift.addEventListener('click',openBox);
-$('g-go').addEventListener('click',()=>{if(ST.prize){paintPrize();show('s-prize')}else overMsg('Grazie per aver giocato!','Stavolta il pacco era vuoto, ma ti aspettiamo alla prossima visita. La partita è una sola.')});
+$('g-go').addEventListener('click',()=>{if(ST.prize){paintPrize();show('s-prize')}else overMsg('Grazie per aver giocato!','Stavolta il pacco era vuoto, ma ti aspettiamo alla prossima visita. Si può rigiocare tra 8 ore.')});
 $('to-gift').addEventListener('click',()=>show('s-gift'));
 /* regole */
 function paintRules(){const OD=PR.map(p=>(p.none?'nessun premio':p.n.toLowerCase())+' '+String(p.w).replace('.',',')+'%').join(', ');
-$('rl').innerHTML=['Si può giocare una sola volta.','Per aprire il pacco bisogna arrivare in fondo raccogliendo almeno il 90% delle pinse e dei cocktail del percorso. Chi finisce le vite non può rigiocare.','Il pacco può contenere un premio oppure essere vuoto. Probabilità: '+OD+'.','Il premio va mostrato al personale prima di ordinare. Un premio a persona, non cumulabile con altre promozioni e non convertibile in denaro.','La recensione su Google è libera: non è richiesta né dà diritto a nessun premio.','Testo e percentuali d’esempio: vanno sostituiti con il regolamento definitivo del locale.'].map(t=>'<li>'+t+'</li>').join('')}
+$('rl').innerHTML=['Da ogni telefono si può giocare una volta ogni 8 ore.','Per aprire il pacco bisogna arrivare in fondo raccogliendo almeno il 90% delle pinse e dei cocktail del percorso. Chi finisce le vite deve aspettare 8 ore per rigiocare.','Il pacco può contenere un premio oppure essere vuoto. Probabilità: '+OD+'.','Il premio va mostrato al personale prima di ordinare. Un premio a persona, non cumulabile con altre promozioni e non convertibile in denaro.','La recensione su Google è libera: non è richiesta né dà diritto a nessun premio.','Testo e percentuali d’esempio: vanno sostituiti con il regolamento definitivo del locale.'].map(t=>'<li>'+t+'</li>').join('')}
 paintRules();
 document.querySelectorAll('[data-rules]').forEach(b=>b.addEventListener('click',()=>$('s-rules').classList.add('on')));
 $('rl-x').addEventListener('click',()=>$('s-rules').classList.remove('on'));
@@ -370,7 +370,7 @@ async function boot(){
  MODE=st.mode||'open';if(MODE==='table'){const t=$('tbl');t.style.display='';if(TBL)t.textContent='Tavolo '+TBL;else{t.className='tbl no';t.textContent='Inquadra il QR che trovi sul tuo tavolo'}}
  if(st.s==='won'&&!st.prize&&st.none){ST.prize=null;winP=Promise.resolve({ok:true,prize:null});show('s-gift')}
  else if(st.s==='won'&&st.prize){ST.prize=st.prize;winP=Promise.resolve({ok:true,prize:st.prize});if(st.prize.used){paintPrize();show('s-prize')}else show('s-gift')}
- else if(st.s&&st.s!=='none')overMsg('Hai già giocato','Si può giocare una sola volta. Grazie e a presto!');
+ else if(st.s&&st.s!=='none')overMsg('Hai già giocato','Da questo telefono si può giocare una volta ogni 8 ore. Grazie e a presto!');
  else show('s-start')}
 if(TEST)window.__hive={NEED,TOTAL,G,resetRun,restart,update,flap,D,BX,BR,WALL,H,W,win,over,show,PR,ST:()=>ST};
 boot();

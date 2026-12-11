@@ -8,12 +8,12 @@ module.exports = L.wrap('POST', async (req, res) => {
   const b = await L.readBody(req);
 
   const { g } = await L.getGame(req);
-  if (g) return L.send(res, 409, { error: 'Hai già giocato: la partita è una sola' });
+  if (await L.blocks(g)) return L.send(res, 409, { error: 'Hai già giocato: la partita è una sola' });
 
   // 1) un solo gioco per telefono (identificativo salvato nel telefono)
   const did = String(b.did || '');
   if (!/^[a-f0-9]{24}$/.test(did)) return L.send(res, 400, { error: 'Dispositivo non riconosciuto, ricarica la pagina' });
-  if (!(await L.r('SET', 'dev:' + did, '1', 'NX', 'EX', 60 * 60 * 24 * 60))) return L.send(res, 409, { error: 'Da questo telefono si è già giocato' });
+  if (!(await L.r('SET', 'dev:' + did, '1', 'NX', 'EX', Math.max(1, Math.round(L.CFG.playHours * 3600))))) return L.send(res, 409, { error: 'Da questo telefono si è già giocato' });
 
   // 2) serve il QR di un tavolo; il blocco per tavolo è opzionale (TABLE_HOURS > 0), di default spento
   if (L.CFG.mode === 'table') {

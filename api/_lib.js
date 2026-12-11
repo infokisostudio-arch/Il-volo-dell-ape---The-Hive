@@ -18,6 +18,7 @@ const CFG = {
   itemsTotal: 29,
   itemsNeed: Math.ceil(29 * (Number(process.env.ITEMS_PCT) || 0.9) - 1e-9),
   mode: process.env.GAME_MODE === 'open' ? 'open' : 'table', // 'table' = un QR per tavolo (consigliato); 'open' = nessun controllo sul tavolo
+  playHours: Number(process.env.PLAY_HOURS) || 8,            // ore prima che lo stesso telefono possa rigiocare
   tables: Number(process.env.TABLES) || 30,                 // numero di tavoli del locale
   tableHours: Number(process.env.TABLE_HOURS) || 0,         // 0 = tavolo senza limite (ogni telefono gioca una volta); >0 = ore di blocco per tavolo
   minSeconds: Number(process.env.MIN_SECONDS) || 38,        // tempo minimo possibile per finire il percorso
@@ -84,6 +85,17 @@ async function getGame(req) {
   return { gid, g: raw ? JSON.parse(raw) : null };
 }
 
+// la partita registrata blocca ancora il telefono? (finestra scaduta e nessun premio da ritirare = si può rigiocare)
+async function blocks(g) {
+  if (!g) return false;
+  if (Date.now() - (g.t || 0) < CFG.playHours * 3600000) return true;
+  if (g.s === 'won' && g.code) {
+    const used = await r('GET', 'used:' + g.code), pz = await r('GET', 'prize:' + g.code);
+    if (pz && !used) return true;       // premio ancora da ritirare: prima si usa
+  }
+  return false;
+}
+
 function wrap(method, fn) {
   return async (req, res) => {
     if (req.method !== method) return send(res, 405, { error: 'Metodo non consentito' });
@@ -96,4 +108,4 @@ function wrap(method, fn) {
   };
 }
 
-module.exports = { r, CFG, readBody, send, cookies, setCookie, rid, ipOf, sleep, limit, getGame, wrap, GID };
+module.exports = { r, CFG, readBody, send, cookies, setCookie, rid, ipOf, sleep, limit, getGame, blocks, wrap, GID };
